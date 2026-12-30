@@ -12,7 +12,12 @@ mkdir "$STAGE/dmg"
 ditto dist/MetalDroid.app "$STAGE/dmg/MetalDroid.app"
 ln -s /Applications "$STAGE/dmg/Applications"
 rm -f dist/MetalDroid.dmg
-hdiutil create -quiet -volname MetalDroid -srcfolder "$STAGE/dmg" -format ULFO dist/MetalDroid.dmg
+# Fails now and then with "Resource busy", mostly on GitHub's Macs.
+for try in 1 2 3 4 5; do
+  if hdiutil create -ov -volname MetalDroid -srcfolder "$STAGE/dmg" -format ULFO dist/MetalDroid.dmg; then break; fi
+  [ "$try" -lt 5 ] || exit 1
+  sleep 5
+done
 
 S="$STAGE/MetalDroid-third-party-source"; mkdir "$S"
 curl -fsSL "https://download.qemu.org/qemu-$VERSION.tar.xz" -o "$S/qemu-$VERSION.tar.xz"

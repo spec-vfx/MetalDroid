@@ -35,7 +35,7 @@ if [ -x "$ENGINE" ]; then
         cp -L "$dep" "$LIBS/$name"; chmod u+w "$LIBS/$name"
         install_name_tool -id "@executable_path/../Frameworks/$name" "$LIBS/$name" 2> /dev/null
         keg="$(cd "$(dirname "$(realpath "$dep")")/.." && pwd)"
-        find "$keg" -maxdepth 1 -type f \( -iname 'COPYING*' -o -iname 'LICEN*' -o -iname 'COPYRIGHT*' \) | while read -r l; do
+        find -L "$keg" -maxdepth 1 -type f \( -iname 'COPYING*' -o -iname 'LICEN*' -o -iname 'COPYRIGHT*' \) | while read -r l; do
           cp "$l" "$NOTICES/$(basename "$(dirname "$keg")")-$(basename "$l" .txt).txt"
         done
         localize "$LIBS/$name"
