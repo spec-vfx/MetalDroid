@@ -1,0 +1,17 @@
+{
+  "id": "aosp17",
+  "name": "Android 17",
+  "summary": "Generic system image on Google's Cuttlefish virtual device",
+  "expectedPartitions": ["system"],
+  "notes": [
+    "A GSI is only a system partition. Import a Cuttlefish arm64 image zip (aosp_cf_arm64_only_phone-img) first: it supplies the kernel, vendor and super images.",
+    "Then import the GSI into the same profile. MetalDroid replaces system inside super when it builds the VM's disk.",
+    "Use an arm64-only build. Apple Silicon cannot run 32-bit ARM code."
+  ],
+  "profile": {
+    "backend": "qemu",
+    "compute": { "cpuCores": 4, "memoryMB": 4096, "userdataGB": 32 },
+    "display": { "width": 1080, "height": 2424, "density": 420, "refreshRate": 120 },
+    "boot": { "bypassAVB": true, "renderer": "gpu" }
+  }
+}

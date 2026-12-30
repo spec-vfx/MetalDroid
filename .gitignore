@@ -1,0 +1,16 @@
+.build/
+.swiftpm/
+.vscode/
+*.xcodeproj
+xcuserdata/
+dist/
+engine/build/
+__pycache__/
+.DS_Store
+
+# System images are large and not ours to share.
+roms/
+*.img
+*.zip
+*.qcow2
+payload.bin

@@ -1,0 +1,18 @@
+{
+  "id": "hyperos4",
+  "name": "HyperOS 4",
+  "summary": "Xiaomi system partitions on a virtual device base",
+  "expectedPartitions": ["system", "system_ext", "product", "mi_ext"],
+  "notes": [
+    "Needs a virtual-device base (boot, init_boot, vendor_boot, super, vbmeta) built for virtio hardware. Xiaomi's own kernel and vendor partitions cannot start in a VM.",
+    "mi_ext is an overlay partition. The base's fstab must mount it, or the port must merge it into product.",
+    "Xiaomi's fastboot packages are .tgz archives. Unpack them first, then import the images inside."
+  ],
+  "profile": {
+    "backend": "qemu",
+    "compute": { "cpuCores": 6, "memoryMB": 8192, "userdataGB": 64 },
+    "display": { "width": 1200, "height": 2670, "density": 480, "refreshRate": 120 },
+    "boot": { "selinuxPermissive": true, "bypassAVB": true, "renderer": "gpu" },
+    "properties": { "dalvik.vm.heapgrowthlimit": "256m", "dalvik.vm.heapsize": "512m" }
+  }
+}

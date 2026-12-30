@@ -1,0 +1,18 @@
+{
+  "id": "coloros17",
+  "name": "ColorOS 17",
+  "summary": "OPPO / OnePlus system partitions on a virtual device base",
+  "expectedPartitions": ["system", "system_ext", "product", "my_product", "my_engineering", "my_company", "my_carrier", "my_region", "my_heytap", "my_stock", "my_preload", "my_bigball", "my_manifest"],
+  "notes": [
+    "Needs two things: a virtual-device base (the Android 17 Cuttlefish arm64 images) and a ColorOS port with everything merged into one system image, such as AxisGSI. Import the base first, then the port's system.img.",
+    "A phone's own OTA can't start in a VM. Its kernel and vendor partitions target a Snapdragon or MediaTek chip.",
+    "NFC, Wi-Fi, Bluetooth, mobile data and ColorOS system updates don't work. The network appears as Ethernet. Run scripts/coloros-wallpapers.py on system.img once, or the live wallpaper stays black."
+  ],
+  "profile": {
+    "backend": "qemu",
+    "compute": { "cpuCores": 6, "memoryMB": 8192, "userdataGB": 64 },
+    "display": { "width": 1256, "height": 2760, "density": 480, "refreshRate": 120 },
+    "boot": { "selinuxPermissive": true, "bypassAVB": true, "renderer": "gpu" },
+    "properties": { "dalvik.vm.heapgrowthlimit": "256m", "dalvik.vm.heapsize": "512m" }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "custom",
+  "name": "Custom ROM",
+  "summary": "Your own images, or a complete UEFI disk",
+  "expectedPartitions": [],
+  "notes": [
+    "LineageOS has virtio_arm64only build targets made for virtual machines. Import the finished disk image and choose UEFI disk as the boot mode.",
+    "One UI and OxygenOS ports need the same virtual-device base as ColorOS."
+  ],
+  "profile": {}
+}

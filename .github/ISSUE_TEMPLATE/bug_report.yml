@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS version
+      placeholder: Mac model, chip, memory and macOS version
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [ColorOS 17, Android 17, My own ROM, Not about a specific system]
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Did you build the GPU engine with scripts/engine.sh?
+      options: ["Yes", "No", "Not sure"]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Press Command-L in the phone's window. Check for your user name before posting.
+      render: text
