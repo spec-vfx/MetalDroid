@@ -30,30 +30,29 @@ MetalDroid is a native SwiftUI app that runs Android in a virtual machine and dr
 
 ## Install
 
-There is no ready-made download yet, so you build it yourself.
+**[Download MetalDroid.dmg](https://github.com/spec-vfx/MetalDroid/releases/latest/download/MetalDroid.dmg)** for Apple Silicon Macs with macOS 15 or later.
 
-**You need**
+1. Open the file and drag MetalDroid into Applications.
+2. Open MetalDroid. The first time, macOS says it can't check the app, because it isn't notarized by Apple. Click **Done**, go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+3. Click **Agree and Download** to get Google's Android tools (433 MB). MetalDroid needs Google's graphics library and `adb`, and Google's [terms](https://developer.android.com/studio/terms) don't allow anyone else to pass them on. If you already have them from Android Studio, MetalDroid uses those and skips this step.
 
-- A Mac with Apple Silicon and macOS 15 or later. macOS 26 or later is better for the GPU engine, because Android's 4 KB memory pages can be mapped exactly.
-- Command Line Tools with Swift 6: `xcode-select --install`. Full Xcode is optional.
-- [Homebrew](https://brew.sh).
-- 16 GB of memory is recommended.
-- The **Android Emulator** package, from Android Studio's SDK Manager. MetalDroid loads its graphics library (gfxstream) from your SDK and never copies it.
+That's all. You don't need Homebrew or Android Studio. 16 GB of memory is recommended, and macOS 26 or later is better, because Android's 4 KB memory pages can be mapped exactly.
 
-**Build**
+### Build it yourself
+
+You need [Homebrew](https://brew.sh) and Command Line Tools with Swift 6 (`xcode-select --install`). Full Xcode is optional.
 
 ```sh
 brew install glib libslirp meson ninja pixman pkgconf
-brew install --cask android-platform-tools
 
 ./scripts/engine.sh          # builds the GPU engine from QEMU 11.2.0, about two minutes
 ./scripts/bundle.sh          # builds and signs dist/MetalDroid.app
 open dist/MetalDroid.app
 ```
 
-You can skip `engine.sh` and run `brew install qemu` instead. Android then draws on the CPU, which is much slower.
+You can skip `engine.sh` and run `brew install qemu` and `brew install --cask android-platform-tools` instead. Android then draws on the CPU, which is much slower.
 
-The app looks for the emulator in `~/Library/Android/sdk`, or wherever `ANDROID_HOME` points.
+`scripts/release.sh` makes the files for a release. The **Release files** workflow runs it on macOS 15, so the result works there too.
 
 ## Use it
 
@@ -156,7 +155,8 @@ These are frames Android drew. In the app window, 116 of 120 WebGL frames per se
 
 ## Troubleshooting
 
-- **It's slow, or MetalDroid says it draws on the CPU.** The GPU engine or the Android Emulator package is missing. Run `./scripts/engine.sh`, then `./scripts/bundle.sh`, and check the SDK location above.
+- **macOS won't open it.** See step 2 under [Install](#install).
+- **It's slow, or MetalDroid says it draws on the CPU.** Google's tools or the GPU engine are missing. Use the button at the top of the home window. If you built the app yourself, run `./scripts/engine.sh`, then `./scripts/bundle.sh`.
 - **`engine.sh` stops with an error.** It lists any Homebrew packages you're missing. Otherwise the reason is in `engine/build/qemu/configure.log` or `build.log`.
 - **A phone doesn't start.** Turn on **Settings > Advanced > Detailed boot logs**, start it again and read the Serial tab in Logs (Command-L).
 - **"Not enough disk space".** MetalDroid checks before it downloads anything. Free up the amount it names.
@@ -206,7 +206,7 @@ MetalDroid is under the [MIT license](LICENSE), with these exceptions:
 | Geist font | [SIL Open Font License 1.1](Sources/MetalDroidApp/Resources/Geist-LICENSE.txt) |
 
 > [!IMPORTANT]
-> QEMU is GPL-2.0. This repository has none of its binaries, but `bundle.sh` puts the QEMU you built inside the app. If you give that app to anyone, you must also offer them the matching QEMU source.
+> The app contains QEMU, which is GPL-2.0, and the libraries it needs: GLib and gettext (LGPL-2.1), libslirp and PCRE2 (BSD-3-Clause) and pixman (MIT). Each release comes with their source in `MetalDroid-third-party-source.tar`, and their licenses are inside the app. If you give your own build to anyone, you must offer the same.
 
 This repository contains no Android or ColorOS images. MetalDroid downloads them from the sources above, and their own licenses apply.
 

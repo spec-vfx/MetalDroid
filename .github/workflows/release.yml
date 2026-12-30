@@ -20,6 +20,7 @@ jobs:
       - run: ./scripts/engine.sh
       - run: ./scripts/release.sh
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: release
           path: |

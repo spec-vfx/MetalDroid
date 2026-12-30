@@ -21,7 +21,7 @@ cp -R engine/patch.py engine/shim scripts/engine.sh Sources/CFrameRing "$S/"
 for f in glib libslirp pixman gettext pcre2; do
   brew fetch --quiet --build-from-source --formula "$f" > /dev/null
   cp -L "$(brew --cache --build-from-source --formula "$f")" "$S/"
-  brew cat --formula "$f" > "$S/homebrew-$f.rb"
+  cp "$(brew --prefix "$f")/.brew/$f.rb" "$S/homebrew-$f.rb"
 done
 echo "Source for the QEMU and library builds inside MetalDroid.app. engine.sh and patch.py turn QEMU $VERSION into MetalDroid's engine. The .rb files are the recipes Homebrew built the libraries with." > "$S/README.txt"
 tar -cf dist/MetalDroid-third-party-source.tar -C "$STAGE" MetalDroid-third-party-source
