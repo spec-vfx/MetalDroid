@@ -22,6 +22,7 @@ if [ -x "$ENGINE" ]; then
   if [ -x "$OUT/qemu/qemu-img" ]; then cp "$OUT/qemu/qemu-img" "$HELPERS/"; fi
   for src in "$OUT"/qemu-*/; do
     cp "$src/COPYING" "$NOTICES/QEMU-GPL-2.0.txt"
+    cp "$src/COPYING.LIB" "$NOTICES/GLib-and-gettext-LGPL-2.1.txt"
     bunzip2 -kc "$src/pc-bios/edk2-aarch64-code.fd.bz2" > "$APP/Contents/Resources/qemu/edk2-aarch64-code.fd"
     cp "$src/pc-bios/edk2-licenses.txt" "$NOTICES/"
   done
