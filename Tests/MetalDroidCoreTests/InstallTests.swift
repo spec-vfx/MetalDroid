@@ -58,6 +58,30 @@ private func fixture(_ n: String) -> URL { URL(fileURLWithPath: #filePath).delet
         await #expect(throws: MDError.self) { try await i.download(d) { _ in } }
         #expect(try FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("Downloads").path).isEmpty)
     }
+    /// The tools have no published checksum, so only files signed by the right people may land in the folder.
+    @Test(.timeLimit(.minutes(1)), arguments: [true, false]) func androidToolsMustBeSigned(_ genuine: Bool) async throws {
+        let dir = try tempDir(), src = dir.appendingPathComponent("platform-tools"), zip = dir.appendingPathComponent("t.zip"), fm = FileManager.default
+        try fm.createDirectory(at: src, withIntermediateDirectories: true)
+        try fm.copyItem(atPath: "/bin/echo", toPath: src.appendingPathComponent("adb").path)
+        if !genuine { try fm.copyItem(at: #require(Bundle(for: Probe.self).executableURL), to: src.appendingPathComponent("extra")) }
+        _ = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/ditto"), ["-c", "-k", "--keepParent", src.path, zip.path])
+        let size = try #require(try fm.attributesOfItem(atPath: zip.path)[.size] as? Int64)
+        let (p, base) = try serve(zip); defer { p.terminate() }
+        let store = try ProfileStore(root: dir.appendingPathComponent("home"))
+        let package = AndroidTools.Package(folder: "platform-tools", probe: "adb", download: .init(url: URL(string: base + "/t.zip")!, name: "Test", bytes: size, sha256: ""),
+                                           include: ["platform-tools/*"], exclude: [])
+        let tools = AndroidTools(store: store, packages: [package], requirement: "anchor apple"), adb = AndroidTools.folder(store.root).appendingPathComponent("platform-tools/adb")
+        #expect(tools.bytesNeeded(noTools) == size)
+        if genuine {
+            try await tools.install(noTools) { _ in }
+            #expect(fm.isExecutableFile(atPath: adb.path))
+        } else {
+            await #expect(throws: MDError.self) { try await tools.install(noTools) { _ in } }
+            #expect(!fm.fileExists(atPath: adb.path))
+        }
+        #expect(try fm.contentsOfDirectory(atPath: store.root.appendingPathComponent("Downloads").path).isEmpty)
+    }
+    private final class Probe {}
     @Test func reusesImagesFromOtherVMs() async throws {
         let store = try ProfileStore(root: tempDir()), src = try tempDir()
         var have = VMProfile(); have.presetID = "coloros17"

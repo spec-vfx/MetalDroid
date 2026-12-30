@@ -12,5 +12,6 @@ __pycache__/
 roms/
 *.img
 *.zip
+*.dmg
 *.qcow2
 payload.bin

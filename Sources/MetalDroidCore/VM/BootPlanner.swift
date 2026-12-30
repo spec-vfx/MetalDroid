@@ -105,7 +105,7 @@ public struct BootPlanner: Sendable {
             }
             let drawing = p.resolved(with: tools.engine).boot.renderer
             if drawing != .gpu, p.boot.renderer != .software {
-                out.append(.init(.warning, "Drawing on the Mac's GPU needs Google's Android Emulator (from Android Studio's SDK Manager) and MetalDroid's QEMU build (scripts/engine.sh)."))
+                out.append(.init(.warning, "Drawing on the Mac's GPU needs Google's Android tools and MetalDroid's own engine."))
             }
             if drawing != .gpu, p.display.refreshRate > 60 {
                 out.append(.init(.warning, "Without the Mac GPU renderer, QEMU delivers about 30 frames per second to MetalDroid's viewport. The 120 Hz setting only affects how they are presented."))

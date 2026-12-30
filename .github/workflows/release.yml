@@ -1,0 +1,29 @@
+# Builds the release files on macOS 15, so they run there and on everything newer. Download them from the run,
+# test them on a real Mac (GitHub's can't start VMs), then attach them to a release.
+name: Release files
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      # The macOS 26 SDK has the 4 KB page support that newer Macs use.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install glib libslirp meson ninja pixman pkgconf
+      - run: ./scripts/engine.sh
+      - run: ./scripts/release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            dist/MetalDroid.dmg
+            dist/MetalDroid-third-party-source.tar
+            dist/SHA256SUMS.txt
+          compression-level: 0

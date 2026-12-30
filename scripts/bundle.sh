@@ -13,13 +13,46 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/MetalDroid" "$APP/Contents/MacOS/MetalDroid"
 cp Support/Info.plist "$APP/Contents/Info.plist"
 cp -R "$BIN/MetalDroid_MetalDroidCore.bundle" "$BIN/MetalDroid_MetalDroidApp.bundle" "$APP/Contents/Resources/"
-ENGINE=engine/build/qemu/qemu-system-aarch64
+OUT="${ENGINE_BUILD:-engine/build}"
+ENGINE="$OUT/qemu/qemu-system-aarch64"
 if [ -x "$ENGINE" ]; then
-  mkdir -p "$APP/Contents/Helpers"
-  cp "$ENGINE" "$APP/Contents/Helpers/metaldroid-qemu"
-  # QEMU's build attaches an icon as a resource fork, which codesign refuses.
-  xattr -c "$APP/Contents/Helpers/metaldroid-qemu"
-  codesign --force --sign "$IDENTITY" --entitlements Support/Engine.entitlements "$APP/Contents/Helpers/metaldroid-qemu"
+  HELPERS="$APP/Contents/Helpers"; LIBS="$APP/Contents/Frameworks"; NOTICES="$APP/Contents/Resources/Licenses"
+  mkdir -p "$HELPERS" "$LIBS" "$NOTICES" "$APP/Contents/Resources/qemu"
+  cp "$ENGINE" "$HELPERS/metaldroid-qemu"
+  if [ -x "$OUT/qemu/qemu-img" ]; then cp "$OUT/qemu/qemu-img" "$HELPERS/"; fi
+  for src in "$OUT"/qemu-*/; do
+    cp "$src/COPYING" "$NOTICES/QEMU-GPL-2.0.txt"
+    bunzip2 -kc "$src/pc-bios/edk2-aarch64-code.fd.bz2" > "$APP/Contents/Resources/qemu/edk2-aarch64-code.fd"
+    cp "$src/pc-bios/edk2-licenses.txt" "$NOTICES/"
+  done
+  # Homebrew's libraries go inside the app, so it runs on Macs without Homebrew.
+  BREW="$(brew --prefix)"
+  localize() {
+    local dep name keg
+    { otool -L "$1" | awk -v b="$BREW/" 'NR > 1 && index($1, b) == 1 { print $1 }'; } | while read -r dep; do
+      name="$(basename "$dep")"
+      if [ ! -f "$LIBS/$name" ]; then
+        cp -L "$dep" "$LIBS/$name"; chmod u+w "$LIBS/$name"
+        install_name_tool -id "@executable_path/../Frameworks/$name" "$LIBS/$name" 2> /dev/null
+        keg="$(cd "$(dirname "$(realpath "$dep")")/.." && pwd)"
+        find "$keg" -maxdepth 1 -type f \( -iname 'COPYING*' -o -iname 'LICEN*' -o -iname 'COPYRIGHT*' \) | while read -r l; do
+          cp "$l" "$NOTICES/$(basename "$(dirname "$keg")")-$(basename "$l" .txt).txt"
+        done
+        localize "$LIBS/$name"
+      fi
+      install_name_tool -change "$dep" "@executable_path/../Frameworks/$name" "$1" 2> /dev/null
+    done
+  }
+  for f in "$HELPERS"/*; do localize "$f"; done
+  for f in "$LIBS"/* "$HELPERS"/*; do
+    # QEMU's build attaches an icon as a resource fork, which codesign refuses.
+    xattr -c "$f"
+    case "$f" in
+      */metaldroid-qemu) codesign --force --sign "$IDENTITY" --entitlements Support/Engine.entitlements "$f" ;;
+      *) codesign --force --sign "$IDENTITY" "$f" ;;
+    esac
+  done
+  if otool -L "$HELPERS"/* "$LIBS"/* | grep "$BREW/"; then echo "These still need Homebrew."; exit 1; fi
 else
   echo "No GPU engine, so Android will draw on the CPU. Build it with scripts/engine.sh, then run this again."
 fi

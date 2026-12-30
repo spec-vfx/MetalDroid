@@ -35,14 +35,15 @@ struct LibraryView: View {
     }
     private var page: some View {
         VStack(spacing: 0) {
-            if !model.missingTools.isEmpty { DependencyNotice().padding([.horizontal, .top], 24).padding(.top, 16) }
+            if model.androidToolsBytes > 0 { AndroidToolsCard().padding([.horizontal, .top], 24).padding(.top, 16).transition(.move(edge: .top).combined(with: .opacity)) }
+            else if !model.missingTools.isEmpty { DependencyNotice().padding([.horizontal, .top], 24).padding(.top, 16) }
             GeometryReader { g in shelf(g.size) }
             addButtons
         }
         .frame(minWidth: 640, minHeight: 480)
         .background(Color.paper).ignoresSafeArea()
         .overlay(alignment: .topTrailing) { IconButton(title: "Settings", symbol: "gearshape") { openSettings() }.padding(12).ignoresSafeArea() }
-        .animation(.glide, value: model.profiles.map(\.id))
+        .animation(.glide, value: model.profiles.map(\.id)).animation(.glide, value: model.androidToolsBytes > 0)
         .overlay { if dropping { dropHint } }
         .animation(.touch, value: dropping)
         .dropDestination(for: URL.self) { urls, _ in importing = .init(urls: urls); return !urls.isEmpty } isTargeted: { dropping = $0 }
@@ -275,6 +276,32 @@ private struct GhostTile: View {
             Button("Set Up", action: action).buttonStyle(PillButton(primary: true))
         }
         .frame(width: max(190, shape.outer(screen).width + 12))
+    }
+}
+
+/// The first run's only step. Google's terms need a yes from whoever uses the tools.
+private struct AndroidToolsCard: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Get Google's Android tools").font(.ui(15, .semibold))
+                Text(model.toolsError ?? "MetalDroid needs these to run Android. \(formatBytes(model.androidToolsBytes)), straight from Google, and only once.")
+                    .font(.ui(12)).foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
+                Link("Read Google's terms", destination: AndroidTools.termsURL).font(.ui(12, .medium)).foregroundStyle(Color.ink).underline()
+            }
+            Spacer(minLength: 0)
+            if let p = model.toolsProgress {
+                VStack(alignment: .trailing, spacing: 6) {
+                    Text(p.fraction.map { "\(p.text) \($0.formatted(.percent.precision(.fractionLength(0))))" } ?? p.text).font(.ui(12, .medium)).monospacedDigit()
+                    Group { if let f = p.fraction { ProgressView(value: f) } else { ProgressView().progressViewStyle(.linear) } }.tint(Color.ink).frame(width: 140)
+                }
+                Button("Cancel") { model.cancelAndroidTools() }.buttonStyle(PillButton())
+            } else {
+                Button(model.toolsError == nil ? "Agree and Download" : "Try Again") { model.installAndroidTools() }.buttonStyle(PillButton(primary: true))
+            }
+        }
+        .padding(18).background(Color.wash, in: .rect(cornerRadius: 16))
     }
 }
 

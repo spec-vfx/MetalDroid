@@ -147,7 +147,8 @@ public final class QEMUHvfBackend: VMBackend {
     }
 
     private func firmware(_ exe: URL, _ dir: URL) throws -> (URL, URL) {
-        let share = exe.resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("share/qemu")
+        let base = exe.resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent()
+        let share = exe == ToolLocator.bundled(.qemu) ? base.appendingPathComponent("Resources/qemu") : base.appendingPathComponent("share/qemu")
         let code = share.appendingPathComponent("edk2-aarch64-code.fd")
         guard FileManager.default.fileExists(atPath: code.path) else { throw MDError("QEMU's UEFI firmware is missing from \(share.path)") }
         let vars = dir.appendingPathComponent("disks/efi-qemu.fd")

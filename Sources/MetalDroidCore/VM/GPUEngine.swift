@@ -2,7 +2,7 @@ import CFrameRing
 import Foundation
 
 /// MetalDroid's own QEMU build plus the gfxstream library from Google's Android Emulator. Together they let
-/// Android draw on the Mac's GPU. The library is used from the user's Android SDK and never copied.
+/// Android draw on the Mac's GPU. The library comes from the user's Android SDK, or from Google by way of AndroidTools.
 public struct GPUEngine: Equatable, Sendable {
     public let qemu: URL, emulator: URL
 
@@ -12,7 +12,7 @@ public struct GPUEngine: Equatable, Sendable {
                               bundle: URL = Bundle.main.bundleURL) -> GPUEngine? {
         let fm = FileManager.default
         let qemus: [String?] = [env["METALDROID_ENGINE"], bundle.appendingPathComponent("Contents/Helpers/metaldroid-qemu").path]
-        let sdks: [String?] = [env["ANDROID_HOME"], env["ANDROID_SDK_ROOT"], NSHomeDirectory() + "/Library/Android/sdk"]
+        let sdks: [String?] = [env["ANDROID_HOME"], env["ANDROID_SDK_ROOT"], NSHomeDirectory() + "/Library/Android/sdk", AndroidTools.folder().path]
         guard let q = qemus.lazy.compactMap({ $0 }).first(where: fm.isExecutableFile),
               let s = sdks.lazy.compactMap({ $0 }).first(where: { fm.fileExists(atPath: $0 + "/emulator/lib64/libgfxstream_backend.dylib") })
         else { return nil }

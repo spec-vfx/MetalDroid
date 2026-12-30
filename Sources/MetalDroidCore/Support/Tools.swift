@@ -12,7 +12,7 @@ public enum Tool: String, CaseIterable, Identifiable, Sendable {
         case .lpunpack: "Optional. MetalDroid reads super images itself"
         }
     }
-    public var isRequired: Bool { self != .lpunpack }
+    public var isRequired: Bool { self == .qemu || self == .adb }
     /// nil when Homebrew has no formula for it.
     public var installCommand: String? {
         switch self {
@@ -35,7 +35,7 @@ public struct ToolLocator: Sendable {
         let home = NSHomeDirectory()
         engine = GPUEngine.locate()
         directories = (path ?? "").split(separator: ":").map(String.init)
-            + ["/opt/homebrew/bin", "/usr/local/bin", "\(home)/Library/Android/sdk/platform-tools"]
+            + ["/opt/homebrew/bin", "/usr/local/bin", "\(home)/Library/Android/sdk/platform-tools", AndroidTools.folder().path + "/platform-tools"]
     }
 
     public func locate(_ t: Tool) -> URL? {
@@ -44,7 +44,13 @@ public struct ToolLocator: Sendable {
             return fm.isExecutableFile(atPath: o) ? URL(fileURLWithPath: o) : nil
         }
         return directories.lazy.map { "\($0)/\(t.rawValue)" }.first { fm.isExecutableFile(atPath: $0) }
-            .map { URL(fileURLWithPath: $0) }
+            .map { URL(fileURLWithPath: $0) } ?? Self.bundled(t)
+    }
+    /// The copies inside MetalDroid.app.
+    public static func bundled(_ t: Tool, in app: URL = Bundle.main.bundleURL) -> URL? {
+        let name: String? = switch t { case .qemu: "metaldroid-qemu"; case .qemuImg: "qemu-img"; default: nil }
+        guard let u = name.map({ app.appendingPathComponent("Contents/Helpers/\($0)") }), FileManager.default.isExecutableFile(atPath: u.path) else { return nil }
+        return u
     }
 
     public func require(_ t: Tool) throws -> URL {

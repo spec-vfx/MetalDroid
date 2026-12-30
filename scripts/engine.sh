@@ -38,10 +38,10 @@ cd "$OUT/qemu"
 if [ ! -f build.ninja ]; then
   PKG_CONFIG_PATH="$OUT/shim/lib/pkgconfig" "../qemu-$VERSION/configure" --target-list=aarch64-softmmu \
     --without-default-features --enable-system --enable-hvf --enable-slirp --enable-vnc --enable-pixman \
-    --enable-rutabaga-gfx --enable-virtfs --enable-coreaudio --enable-fdt=internal --disable-docs > configure.log 2>&1 \
+    --enable-rutabaga-gfx --enable-virtfs --enable-coreaudio --enable-fdt=internal --enable-tools --disable-docs > configure.log 2>&1 \
     || { tail -20 configure.log; exit 1; }
 fi
 # The bridge is a static library that ninja doesn't track.
 rm -f qemu-system-aarch64 qemu-system-aarch64-unsigned
-ninja -j "$JOBS" qemu-system-aarch64 > build.log 2>&1 || { grep -m 20 -E 'error|FAILED' build.log; exit 1; }
+ninja -j "$JOBS" qemu-system-aarch64 qemu-img > build.log 2>&1 || { grep -m 20 -E 'error|FAILED' build.log; exit 1; }
 echo "Built $OUT/qemu/qemu-system-aarch64"

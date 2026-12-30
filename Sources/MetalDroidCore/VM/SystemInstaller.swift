@@ -4,6 +4,7 @@ import Foundation
 /// Something MetalDroid can fetch and set up by itself.
 public struct SystemRecipe: Identifiable, Sendable {
     public struct Download: Sendable {
+        /// Without a checksum, whoever unpacks the file has to prove where it came from.
         public let url: URL, name: String, bytes: Int64, sha256: String
         /// Disk space once unpacked.
         var unpacked: Int64 = 0
@@ -116,7 +117,7 @@ public struct SystemInstaller: Sendable {
     func download(_ d: SystemRecipe.Download, _ progress: @escaping @Sendable (Int64) -> Void) async throws -> URL {
         let fm = FileManager.default
         try fm.createDirectory(at: downloadsDir, withIntermediateDirectories: true)
-        let part = downloadsDir.appendingPathComponent(d.sha256.prefix(16) + ".zip")
+        let part = downloadsDir.appendingPathComponent(d.sha256.isEmpty ? d.url.lastPathComponent : d.sha256.prefix(16) + ".zip")
         func size() -> Int64 { (try? fm.attributesOfItem(atPath: part.path)[.size] as? Int64) ?? 0 }
         if size() > d.bytes { try fm.removeItem(at: part) }
         var failures = 0
@@ -132,7 +133,7 @@ public struct SystemInstaller: Sendable {
             }
         }
         progress(d.bytes)
-        guard try Self.sha256(part) == d.sha256 else {
+        guard try size() == d.bytes && (d.sha256.isEmpty || Self.sha256(part) == d.sha256) else {
             try? fm.removeItem(at: part)
             throw MDError("The \(d.name) download arrived damaged and was deleted. Try again.")
         }

@@ -29,6 +29,27 @@ final class AppModel {
 
     var tools: ToolLocator { ToolLocator(overrides: settings.toolPaths) }
     var missingTools: [Tool] { Tool.allCases.filter { $0.isRequired && toolPaths[$0] == nil } }
+    /// Google's tools, while MetalDroid's engine has no use without them.
+    var androidToolsBytes: Int64 {
+        guard let store, ToolLocator.bundled(.qemu) != nil else { return 0 }
+        _ = toolPaths // Checked again whenever the tools are.
+        return AndroidTools(store: store).bytesNeeded(tools)
+    }
+    private(set) var toolsProgress: InstallProgress?
+    private(set) var toolsError: String?
+    @ObservationIgnored private var toolsTask: Task<Void, Never>?
+    func installAndroidTools() {
+        guard let store, toolsProgress == nil else { return }
+        toolsProgress = .init("Getting ready"); toolsError = nil
+        let t = tools
+        toolsTask = Task {
+            do {
+                try await AndroidTools(store: store).install(t) { s in Task { @MainActor in if self.toolsProgress != nil { self.toolsProgress = s } } }
+            } catch { if !(error is CancellationError) { toolsError = error.localizedDescription } }
+            toolsProgress = nil; refreshTools()
+        }
+    }
+    func cancelAndroidTools() { toolsTask?.cancel() }
     var imagesDirectory: URL? { store?.imagesDir }
     var dataDirectory: URL? { store?.root }
 
@@ -116,6 +137,7 @@ final class AppModel {
 
     /// Sets a system up and starts it. Asks first if that needs a download.
     func spinUp(_ r: SystemRecipe, into vm: UUID? = nil) {
+        guard androidToolsBytes == 0 else { alert = "First, get Google's Android tools with the button at the top."; return }
         // An empty VM of the same kind is one that was never finished.
         let vm = vm ?? profiles.first { $0.presetID == r.id && $0.images.isEmpty && installs[$0.id] == nil }?.id
         let bytes = SystemInstaller.bytesToDownload(r, having: profiles)
